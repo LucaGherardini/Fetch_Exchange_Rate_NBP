@@ -1,8 +1,10 @@
 import requests 
 import json
 from tkinter import Tk
+from datetime import datetime, timedelta
 
 r = Tk()
+r.withdraw()
 
 while True:
     url = "https://api.nbp.pl/api/exchangerates/rates/a/{}/{}-{}-{}/?format=json"
@@ -15,51 +17,70 @@ while True:
             print(f"Exception while choosing the currency: {e}. Try again.")
 
     day = None 
+    month = None 
+    year = None 
     while day is None:
         try:
-            day = input("Day: ")
-            int(day)
-            if len(day) == 1:
-                day = f"0{day}"
+            day = input("Day (leave it blank to fetch the previous business day's exchange rate): ")
+            day = int(day)
         except Exception as e:
-            print(f"Exception while setting the day: {e}. Try again.")
-            day = None
+            if day == '':
+                n = datetime.today() - timedelta(days=1)
+                day = n.day
+                month = n.month 
+                year = n.year
+            else:
+                print(f"Exception while setting the day: {e}. Try again.")
+                day = None
 
-    month = None 
     while month is None:
         try:
             month = input("Month: ")
-            int(month)
-            if len(month) == 1:
-                month = f"0{month}"
+            month = int(month)
         except Exception as e:
             print(f"Exception while setting the month (mm): {e}. Try again.")
             month = None
 
-    year = None 
     while year is None:
         try:
             year = int(input("Year: "))
-            if len(str(year)) < 4:
-                if len(str(year)) == 2:
-                    year = f"20{year}"
-                else:
+            if len(str(year)) < 4 and len(str(year)) != 2:
                     raise Exception("The year should have at least the last 2 numbers! (e.g., 26 in 2026)")
         except Exception as e:
             print(f"Exception while setting the year: {e}. Try again.")
 
-    filled_url = url.format(chosen_currency, year, month, day)
-    print(filled_url)
-    try:
-        response = requests.get(filled_url)
-    except Exception as e:
-        print(f"Exception while getting the request: {e}")
-        continue
-    try:
-        content = json.loads(response.text)
-    except Exception as e:
-        print(f"Error while converting the response into JSON: {e}.\n{response.text}")
-        continue
+    if len(str(day)) == 1:
+        day = f"0{day}"
+    if len(str(month)) == 1:
+        month = f"0{month}"
+    if len(str(year)) == 2:
+        year = f"20{year}"
+
+    response = None 
+    content = None
+    while content is None:
+        try:
+            filled_url = url.format(chosen_currency, year, month, day)
+            print(filled_url)
+            response = requests.get(filled_url)
+            print(response.text)
+            content = json.loads(response.text)
+            
+        except Exception as e:
+            print(f"Exception while getting the request: {e}")
+            print(f"Trying to go one day earlier")
+            d = datetime(int(year), int(month), int(day)) - timedelta(days=1)
+            day = d.day 
+            month = d.month 
+            year = d.year
+            if len(str(day)) == 1:
+                day = f"0{day}"
+            if len(str(month)) == 1:
+                month = f"0{month}"
+            if len(str(year)) == 2:
+                year = f"20{year}"
+            print(day, month, year)
+            content = None
     print(f"{content['currency']} on {content['rates'][0]['effectiveDate']}: {content['rates'][0]['mid']}")
     try:
         r.withdraw()
