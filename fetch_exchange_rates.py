@@ -8,11 +8,15 @@ r.withdraw()
 
 while True:
     url = "https://api.nbp.pl/api/exchangerates/rates/a/{}/{}-{}-{}/?format=json"
-    currencies = ['EUR', 'USD']
+    currencies = ['EUR', 'USD', 'AUD']
     chosen_currency = None
     while chosen_currency is None:
         try:
-            chosen_currency = currencies[int(input("0. EUR; 1. USD: "))]
+            currency_input = input("0. EUR; 1. USD; 2. AUD; [EMPTY] Other: ")
+            if currency_input == '':
+                chosen_currency = input('Try to insert the name of the currency (e.g., EUR, USD, AUD, etc.): ')
+            else:
+                chosen_currency = currencies[int(currency_input)]
         except Exception as e:
             print(f"Exception while choosing the currency: {e}. Try again.")
 
